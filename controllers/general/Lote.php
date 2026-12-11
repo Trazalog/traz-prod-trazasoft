@@ -85,8 +85,13 @@ class Lote extends CI_Controller
     $tipoCodigo = $this->input->get('tipoCodigo');
 
     if ($tipoCodigo == 'lote') {
-      //$batch_id = $this->Lotes->getBatchIdLote($lote_id)['data'][0]->batch_id;
-      $batch_id = $this->Lotes->getBatchIdLote($lote_id)['data'];
+      $res = $this->Lotes->getBatchIdLote($lote_id);
+      if (!$res['status'] || !is_array($res['data'])) {
+        log_message('DEBUG', '#TRAZA | #TRAZ-PROD-TRAZASOFT | Lote | trazabilidadBatch() lote no encontrado: ' . $lote_id);
+        echo "¡Batch no encontrado! Intente nuevamente.";
+        return;
+      }
+      $batch_id = $res['data'];
     } else {
       $batch_id = $this->input->get('batch');
     }
@@ -99,10 +104,15 @@ class Lote extends CI_Controller
         foreach ($batch_id as $data) {
 
           $myData = $this->Lotes->trazabilidadBatch($data->batch_id);
-          array_push($rsp, $myData['data']);
+          if ($myData['status'] && is_array($myData['data'])) array_push($rsp, $myData['data']);
         }
 
         $data = $rsp;
+        if (empty($data)) {
+          log_message('DEBUG', '#TRAZA | #TRAZ-PROD-TRAZASOFT | Lote | trazabilidadBatch() sin datos para ' . $lote_id);
+          echo "¡Batch no encontrado! Intente nuevamente.";
+          return;
+        }
         $arbol = array();
         $arbol2 = array();
         $visto = array();
@@ -133,6 +143,7 @@ class Lote extends CI_Controller
                 $arbol = array("$o->batch_id" => $o);
               }
             } else {
+              $o->hijos = array();
               $arbol[$o->batch_id] = $o;
             }
           }
@@ -170,6 +181,11 @@ class Lote extends CI_Controller
       if (isset($batch_id)) {
         $rsp = $this->Lotes->trazabilidadBatch($batch_id);
         $data = $rsp['data'];
+        if (!$rsp['status'] || !is_array($data)) {
+          log_message('DEBUG', '#TRAZA | #TRAZ-PROD-TRAZASOFT | Lote | trazabilidadBatch() sin datos para batch ' . $batch_id);
+          echo "¡Batch no encontrado! Intente nuevamente.";
+          return;
+        }
         $arbol = array();
         $visto = array();
         $data_filtrada = array();
@@ -205,6 +221,7 @@ class Lote extends CI_Controller
               $arbol = array("$o->batch_id" => $o);
             }
           } else {
+            $o->hijos = array();
             $arbol[$o->batch_id] = $o;
           }
         }

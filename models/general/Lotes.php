@@ -81,8 +81,9 @@ class Lotes extends CI_Model
   public function getBatchIdLote($lote_id)
   {
     $lote_id = str_replace(' ','%20', $lote_id);
-    //$path = "/lote/". $lote_id."/ultimo";
-    $path = "/lote/". $lote_id."/todos";
+    // El DataService solo expone /ultimo (no existe /todos). Devuelve el batch_id
+    // mas reciente del codigo de lote, que es desde donde se arma la trazabilidad.
+    $path = "/lote/". $lote_id."/ultimo";
     $url = REST_PRD_LOTE . $path;
     $rsp = $this->rest->callApi('GET', $url);
     
@@ -92,19 +93,15 @@ class Lotes extends CI_Model
   
     public function trazabilidadBatch($batch_id)
   {
+    // El DataService solo expone /trazabilidad (no existe /trazabilidadV2).
     $path = "/lote/" . $batch_id . "/trazabilidad";
     $url = REST_PRD_LOTE . $path;
     $rsp = $this->rest->callApi('GET', $url);
 
-    $path2 = "/lote/" . $batch_id . "/trazabilidadV2";
-    $url2 = REST_PRD_LOTE . $path2;
-    $rsp2 = $this->rest->callApi('GET', $url2);
-
-    if ($rsp2['status']) {
-      //$rsp['data'] = json_decode($rsp['data'])->lotes->lote;
-      $rsp2['data'] = json_decode($rsp2['data'])->lotes->lote;
+    if ($rsp['status']) {
+      $rsp['data'] = json_decode($rsp['data'])->lotes->lote;
     }
-    return $rsp2;
+    return $rsp;
   }
     /**
 	* Obtiene la cantidad de reportes de produccion realizados para el batch_id
